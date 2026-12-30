@@ -451,7 +451,7 @@
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
     import {
       getFirestore, collection, onSnapshot, addDoc, deleteDoc,
-      doc, updateDoc, increment, serverTimestamp, query, orderBy
+      doc, serverTimestamp, query, orderBy
     } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -504,11 +504,6 @@
       ov.addEventListener("click", e => { if (e.target === ov) closeModal(ov); });
     });
 
-    function formatDownloads(num) {
-      const n = Number(num) || 0;
-      return n.toLocaleString("en-IN") + (n === 1 ? " download" : " downloads");
-    }
-
     function iconHtml(item) {
       if (item.logoData) return `<img src="${item.logoData}" alt="${item.name}" />`;
       const letter = (item.name || "A").charAt(0).toUpperCase();
@@ -536,16 +531,7 @@
       return `${cleanUrl}/storage/v1/object/public/${SUPABASE_BUCKET}/${safeName}`;
     }
 
-    async function handleDownload(item) {
-      const key = "ashu_dl_" + item.id;
-      try {
-        if (!localStorage.getItem(key)) {
-          await updateDoc(doc(db, "apps", item.id), { downloads: increment(1) });
-          localStorage.setItem(key, "1");
-        }
-      } catch (err) {
-        console.warn("Count update skipped:", err);
-      }
+    function handleDownload(item) {
       showToast("Starting download...");
       window.open(item.downloadUrl, "_blank", "noopener");
     }
@@ -582,12 +568,6 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               Download
             </button>
-            <div class="dl-stats">
-              <span>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                ${formatDownloads(item.downloads)}
-              </span>
-            </div>
           </div>
         </article>
       `).join("");
@@ -608,7 +588,8 @@
           document.getElementById("detMeta").textContent = `${item.category || "Tools"} • ${item.version || "v1.0"} • ${item.size || "—"}`;
           document.getElementById("detDesc").textContent = item.description || "";
           document.getElementById("detNew").textContent = item.whatsNew || "Initial release.";
-          document.getElementById("detStats").textContent = formatDownloads(item.downloads);
+          const detStatsEl = document.getElementById("detStats");
+          if (detStatsEl) detStatsEl.style.display = "none";
           document.getElementById("detDlBtn").onclick = () => handleDownload(item);
           openModal(detailsModal);
         });
@@ -616,9 +597,11 @@
     }
 
     function renderAdminList() {
-      document.getElementById("statApps").textContent = allApps.length;
-      const totalDl = allApps.reduce((sum, a) => sum + (Number(a.downloads) || 0), 0);
-      document.getElementById("statDownloads").textContent = totalDl.toLocaleString("en-IN");
+      const statAppsEl = document.getElementById("statApps");
+      if (statAppsEl) statAppsEl.textContent = allApps.length;
+
+      const statDlEl = document.getElementById("statDownloads");
+      if (statDlEl && statDlEl.parentElement) statDlEl.parentElement.style.display = "none";
 
       const listEl = document.getElementById("tabList");
       if (!allApps.length) {
@@ -629,7 +612,7 @@
         <div class="admin-app-item">
           <div class="info">
             <strong>${item.name} (${item.version || "v1.0"})</strong>
-            <span>${formatDownloads(item.downloads)} • ${item.size || "—"}</span>
+            <span>${item.category || "Tools"} • ${item.size || "—"}</span>
           </div>
           <button class="del-btn" data-del="${item.id}">Delete</button>
         </div>
@@ -727,6 +710,7 @@
       showToast("APK selected & ready!");
     });
 
+    // --- AUTO-COMPRESS LOGO (256x256 JPEG) ---
     const logoPicker = document.getElementById("logoPicker");
     const logoPreview = document.getElementById("logoPreview");
     const logoClearBtn = document.getElementById("logoClearBtn");
@@ -734,11 +718,21 @@
     logoPicker.addEventListener("change", () => {
       const file = logoPicker.files[0];
       if (!file) return;
+      const img = new Image();
       const reader = new FileReader();
       reader.onload = ev => {
-        uploadedLogoData = ev.target.result;
-        logoPreview.innerHTML = `<img src="${uploadedLogoData}" alt="logo" />`;
-        logoClearBtn.style.display = "inline-flex";
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const size = 256;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, size, size);
+          uploadedLogoData = canvas.toDataURL("image/jpeg", 0.8);
+          logoPreview.innerHTML = `<img src="${uploadedLogoData}" alt="logo" />`;
+          logoClearBtn.style.display = "inline-flex";
+        };
+        img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     });
@@ -776,7 +770,6 @@
           description: document.getElementById("appDesc").value.trim(),
           whatsNew: document.getElementById("appNew").value.trim(),
           logoData: uploadedLogoData || "",
-          downloads: 0,
           createdAt: serverTimestamp()
         });
 
