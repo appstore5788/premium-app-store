@@ -464,11 +464,11 @@
       measurementId: "G-4X4XNMVPPG"
     };
 
-    // --- SUPABASE STORAGE (APKI KEY ADDED HAI, BAS PROJECT URL DAALNA HAI) ---
-    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    // --- SUPABASE STORAGE (PROJECT URL + PUBLISHABLE KEY ADDED) ---
+    const SUPABASE_URL = "https://rkwlkascxjowoddhbxfm.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_PFe1CxImV6BsQAzBVYfhGQ_TR3r9cQ1";
     const SUPABASE_BUCKET = "apks";
-    // -------------------------------------------------------------------------
+    // --------------------------------------------------------------
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -762,9 +762,6 @@
       btn.disabled = true;
       try {
         if (selectedApkFile) {
-          if (SUPABASE_URL.includes("YOUR_SUPABASE")) {
-            throw new Error("Please add your Supabase Project URL in Part 4.");
-          }
           btn.textContent = "Uploading APK...";
           finalDownloadUrl = await uploadApkToSupabase(selectedApkFile);
         }
