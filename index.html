@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ashu Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #f2f4f7;
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-bg-strong: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --subtle-border: rgba(15, 23, 42, 0.08);
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --accent: #111827;
+      --accent-hover: #27272a;
+      --danger: #ef4444;
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --shadow-soft: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
+      --shadow-float: 0 20px 50px -15px rgba(15, 23, 42, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 60px;
+      position: relative;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .ambient-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.55;
+    }
+    .blob-1 { width: 340px; height: 340px; background: #dbeafe; top: -80px; left: -60px; }
+    .blob-2 { width: 320px; height: 320px; background: #e2e8f0; top: 120px; right: -100px; }
+    .blob-3 { width: 360px; height: 360px; background: #f1f5f9; bottom: -100px; left: 20%; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+
+    .navbar {
+      position: sticky;
+      top: 12px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px 10px 18px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+    .brand-icon {
+      width: 32px; height: 32px; border-radius: 10px;
+      background: var(--accent); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .dev-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px;
+      border: 1px solid var(--subtle-border);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--text-primary); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: transform 0.15s ease;
+    }
+    .dev-btn:active { transform: scale(0.96); }
+
+    .hero { text-align: left; padding: 6px 4px 18px; }
+    .hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 6px; }
+    .hero p { font-size: 14px; color: var(--text-secondary); margin-bottom: 18px; }
+    .search-box {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 12px 16px;
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 14px;
+    }
+    .search-box input {
+      border: none; background: transparent; outline: none;
+      width: 100%; font-size: 14px; color: var(--text-primary);
+    }
+    .categories { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+    .categories::-webkit-scrollbar { display: none; }
+    .cat-pill {
+      padding: 7px 14px; border-radius: 999px;
+      border: 1px solid var(--subtle-border);
+      background: var(--glass-bg); color: var(--text-secondary);
+      font-size: 13px; font-weight: 500; white-space: nowrap;
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .cat-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .app-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.2s ease;
+    }
+    .app-card:active { transform: scale(0.99); }
+    .app-top { display: flex; align-items: center; gap: 14px; cursor: pointer; }
+    .app-icon {
+      width: 60px; height: 60px; border-radius: 17px;
+      background: #e2e8f0; object-fit: cover; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 22px; color: #fff;
+      box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.2);
+      overflow: hidden;
+    }
+    .app-icon img { width: 100%; height: 100%; object-fit: cover; }
+    .app-meta h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 3px; }
+    .app-sub { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tag { background: rgba(15, 23, 42, 0.06); padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 500; color: var(--text-primary); }
+
+    .download-block { display: flex; flex-direction: column; gap: 8px; }
+    .dl-btn {
+      width: 100%; padding: 12px 16px; border-radius: 999px; border: none;
+      background: var(--accent); color: #fff; font-size: 14px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      cursor: pointer; transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .dl-btn:hover { background: var(--accent-hover); }
+    .dl-btn:active { transform: scale(0.97); }
+    .dl-stats { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+    .dl-stats span { display: inline-flex; align-items: center; gap: 4px; }
+
+    .state-box {
+      grid-column: 1 / -1; text-align: center; padding: 48px 20px;
+      background: var(--glass-bg); border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg); color: var(--text-secondary); font-size: 14px;
+    }
+
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: none; align-items: flex-end; justify-content: center; padding: 12px;
+    }
+    .modal-overlay.open { display: flex; }
+    @media (min-width: 640px) { .modal-overlay { align-items: center; } }
+    .modal-sheet {
+      width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      padding: 22px; box-shadow: var(--shadow-float);
+      position: relative; animation: sheetIn 0.22s ease;
+    }
+    @keyframes sheetIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .modal-header h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .close-btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid var(--subtle-border); background: #fff;
+      color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    .form-control {
+      width: 100%; padding: 11px 14px; border-radius: 14px;
+      border: 1px solid var(--subtle-border); background: rgba(255, 255, 255, 0.9);
+      font-size: 14px; color: var(--text-primary); outline: none;
+    }
+    .form-control:focus { border-color: var(--accent); }
+    textarea.form-control { min-height: 76px; resize: vertical; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .file-pick-row { display: flex; align-items: center; gap: 10px; }
+    .logo-preview {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: #e2e8f0; border: 1px solid var(--subtle-border);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0; font-size: 11px; color: var(--text-secondary);
+    }
+    .logo-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .outline-btn {
+      padding: 9px 14px; border-radius: 12px;
+      border: 1px solid var(--subtle-border); background: #fff;
+      font-size: 13px; font-weight: 600; color: var(--text-primary);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .stat-card { background: rgba(255, 255, 255, 0.75); border: 1px solid var(--subtle-border); border-radius: 16px; padding: 14px; }
+    .stat-card .lbl { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+    .stat-card .val { font-size: 22px; font-weight: 700; }
+    .tabs { display: flex; background: rgba(15, 23, 42, 0.06); padding: 4px; border-radius: 14px; margin-bottom: 16px; }
+    .tab-btn { flex: 1; padding: 8px; border: none; border-radius: 10px; background: transparent; font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+    .tab-btn.active { background: #fff; color: var(--text-primary); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); }
+    .admin-app-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; background: rgba(255, 255, 255, 0.8);
+      border: 1px solid var(--subtle-border); border-radius: 14px; margin-bottom: 8px;
+    }
+    .admin-app-item .info { font-size: 13px; overflow: hidden; }
+    .admin-app-item .info strong { display: block; }
+    .admin-app-item .info span { color: var(--text-secondary); font-size: 11px; }
+    .del-btn {
+      padding: 6px 10px; border-radius: 10px; border: none;
+      background: rgba(239, 68, 68, 0.12); color: var(--danger);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--accent); color: #fff; padding: 10px 18px;
+      border-radius: 999px; font-size: 13px; font-weight: 500;
+      z-index: 200; opacity: 0; transition: all 0.25s ease; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="ambient-blob blob-1"></div>
+    <div class="ambient-blob blob-2"></div>
+    <div class="ambient-blob blob-3"></div>
+  </div>
+
+  <div class="container">
+    <header class="navbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        </div>
+        <span>Ashu Store</span>
+      </div>
+      <button class="dev-btn" id="openDevBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Developer</span>
+      </button>
+    </header>
+
+    <section class="hero">
+      <h1>Official Apps</h1>
+      <p>Clean, direct releases by Ashu Diwakar with real-time download tracking.</p>
+      <div class="search-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" id="searchInput" placeholder="Search apps..." />
+      </div>
+      <div class="categories" id="categoryBar">
+        <button class="cat-pill active" data-cat="All">All</button>
+        <button class="cat-pill" data-cat="Media">Media</button>
+        <button class="cat-pill" data-cat="Tools">Tools</button>
+        <button class="cat-pill" data-cat="Utilities">Utilities</button>
+      </div>
+    </section>
+
+    <main class="apps-grid" id="appsGrid">
+      <div class="state-box">Loading apps from store...</div>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="detailsModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="detTitle">App Details</h2>
+        <button class="close-btn" data-close="detailsModal">✕</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+        <div class="app-icon" id="detIcon"></div>
+        <div>
+          <div style="font-weight:700;font-size:17px;" id="detName"></div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:2px;" id="detMeta"></div>
+        </div>
+      </div>
+      <p style="font-size:14px;color:var(--text-primary);line-height:1.55;margin-bottom:14px;" id="detDesc"></p>
+      <div id="detNewWrap" style="background:rgba(15,23,42,0.04);padding:12px 14px;border-radius:14px;margin-bottom:18px;">
+        <div style="font-size:12px;font-weight:600;margin-bottom:4px;">What's New</div>
+        <div style="font-size:13px;color:var(--text-secondary);" id="detNew"></div>
+      </div>
+      <button class="dl-btn" id="detDlBtn">Download APK</button>
+      <div class="dl-stats" style="margin-top:10px;" id="detStats"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Developer Login</h2>
+        <button class="close-btn" data-close="loginModal">✕</button>
+      </div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Admin Email</label>
+          <input type="email" class="form-control" id="loginEmail" placeholder="Enter your Firebase email" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" class="form-control" id="loginPass" placeholder="Enter password" required />
+        </div>
+        <div id="loginError" style="font-size:12px;color:var(--danger);margin-bottom:10px;display:none;"></div>
+        <button type="submit" class="dl-btn" id="loginSubmitBtn">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="adminModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Developer Console</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="outline-btn" id="logoutBtn" style="padding:6px 10px;font-size:12px;color:var(--danger);">Logout</button>
+          <button class="close-btn" data-close="adminModal">✕</button>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="lbl">Published Apps</div>
+          <div class="val" id="statApps">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="lbl">Total Real Downloads</div>
+          <div class="val" id="statDownloads">0</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="add">Add New App</button>
+        <button class="tab-btn" data-tab="list">Manage Apps</button>
+      </div>
+
+      <div id="tabAdd">
+        <form id="addAppForm">
+          <div class="form-group">
+            <label>Quick Select APK from Phone (Auto-fills Name & Size)</label>
+            <input type="file" id="apkPicker" accept=".apk,application/vnd.android.package-archive" style="display:none;" />
+            <button type="button" class="outline-btn" id="apkPickBtn" style="width:100%;justify-content:center;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Browse APK from File Manager
+            </button>
+          </div>
+
+          <div class="form-group">
+            <label>App Logo (Optional — Upload from Phone)</label>
+            <div class="file-pick-row">
+              <div class="logo-preview" id="logoPreview">Icon</div>
+              <input type="file" id="logoPicker" accept="image/*" style="display:none;" />
+              <button type="button" class="outline-btn" id="logoPickBtn">Add Logo</button>
+              <button type="button" class="outline-btn" id="logoClearBtn" style="display:none;color:var(--danger);">Remove</button>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="form-group">
+              <label>App Name *</label>
+              <input type="text" class="form-control" id="appName" placeholder="e.g. Ashu Audio" required />
+            </div>
+            <div class="form-group">
+              <label>Category</label>
+              <select class="form-control" id="appCategory">
+                <option value="Media">Media</option>
+                <option value="Tools">Tools</option>
+                <option value="Utilities">Utilities</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="form-group">
+              <label>Version *</label>
+              <input type="text" class="form-control" id="appVersion" placeholder="v1.0" required />
+            </div>
+            <div class="form-group">
+              <label>App Size *</label>
+              <input type="text" class="form-control" id="appSize" placeholder="12.4 MB" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Direct APK Download Link *</label>
+            <input type="url" class="form-control" id="appUrl" placeholder="https://..." required />
+          </div>
+
+          <div class="form-group">
+            <label>Short Description *</label>
+            <textarea class="form-control" id="appDesc" placeholder="What does this app do?" required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>What's New</label>
+            <input type="text" class="form-control" id="appNew" placeholder="Bug fixes, UI improvements..." />
+          </div>
+
+          <button type="submit" class="dl-btn" id="publishBtn">Publish App Live</button>
+        </form>
+      </div>
+
+      <div id="tabList" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
+    import {
+      getFirestore, collection, onSnapshot, addDoc, deleteDoc,
+      doc, updateDoc, increment, serverTimestamp, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA7Z-Eh6gdZ2wuMP3irUkLTrSobNhELYT4",
+      authDomain: "ashu-store-6a8a6.firebaseapp.com",
+      projectId: "ashu-store-6a8a6",
+      storageBucket: "ashu-store-6a8a6.firebasestorage.app",
+      messagingSenderId: "1048445524177",
+      appId: "1:1048445524177:web:c25a89a367c56589f54df0",
+      measurementId: "G-4X4XNMVPPG"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let allApps = [];
+    let currentUser = null;
+    let activeCategory = "All";
+    let uploadedLogoData = "";
+
+    const appsGrid = document.getElementById("appsGrid");
+    const searchInput = document.getElementById("searchInput");
+    const openDevBtn = document.getElementById("openDevBtn");
+    const loginModal = document.getElementById("loginModal");
+    const adminModal = document.getElementById("adminModal");
+    const detailsModal = document.getElementById("detailsModal");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    function openModal(el) { el.classList.add("open"); }
+    function closeModal(el) { el.classList.remove("open"); }
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => closeModal(document.getElementById(btn.dataset.close)));
+    });
+    document.querySelectorAll(".modal-overlay").forEach(ov => {
+      ov.addEventListener("click", e => { if (e.target === ov) closeModal(ov); });
+    });
+
+    function formatDownloads(num) {
+      const n = Number(num) || 0;
+      return n.toLocaleString("en-IN") + (n === 1 ? " download" : " downloads");
+    }
+
+    function iconHtml(item) {
+      if (item.logoData) return `<img src="${item.logoData}" alt="${item.name}" />`;
+      const letter = (item.name || "A").charAt(0).toUpperCase();
+      return `<div style="width:100%;height:100%;background:#111827;display:flex;align-items:center;justify-content:center;color:#fff;">${letter}</div>`;
+    }
+
+    async function handleDownload(item) {
+      const key = "ashu_dl_" + item.id;
+      try {
+        if (!localStorage.getItem(key)) {
+          await updateDoc(doc(db, "apps", item.id), { downloads: increment(1) });
+          localStorage.setItem(key, "1");
+        }
+      } catch (err) {
+        console.warn("Count update skipped:", err);
+      }
+      showToast("Starting download...");
+      window.open(item.downloadUrl, "_blank", "noopener");
+    }
+
+    function renderApps() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = allApps.filter(item => {
+        const matchCat = activeCategory === "All" || item.category === activeCategory;
+        const matchQ = !q || (item.name || "").toLowerCase().includes(q) || (item.description || "").toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      if (!filtered.length) {
+        appsGrid.innerHTML = `<div class="state-box">${allApps.length ? "No matching apps found." : "No apps published yet. Sign in from Developer to add your first app."}</div>`;
+        return;
+      }
+
+      appsGrid.innerHTML = filtered.map(item => `
+        <article class="app-card">
+          <div class="app-top" data-detail="${item.id}">
+            <div class="app-icon">${iconHtml(item)}</div>
+            <div class="app-meta">
+              <h3>${item.name}</h3>
+              <div class="app-sub">
+                <span class="tag">${item.category || "Tools"}</span>
+                <span>${item.version || "v1.0"}</span>
+                <span>•</span>
+                <span>${item.size || "—"}</span>
+              </div>
+            </div>
+          </div>
+          <div class="download-block">
+            <button class="dl-btn" data-dl="${item.id}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download
+            </button>
+            <div class="dl-stats">
+              <span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                ${formatDownloads(item.downloads)}
+              </span>
+            </div>
+          </div>
+        </article>
+      `).join("");
+
+      appsGrid.querySelectorAll("[data-dl]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = allApps.find(a => a.id === btn.dataset.dl);
+          if (item) handleDownload(item);
+        });
+      });
+
+      appsGrid.querySelectorAll("[data-detail]").forEach(el => {
+        el.addEventListener("click", () => {
+          const item = allApps.find(a => a.id === el.dataset.detail);
+          if (!item) return;
+          document.getElementById("detIcon").innerHTML = iconHtml(item);
+          document.getElementById("detName").textContent = item.name;
+          document.getElementById("detMeta").textContent = `${item.category || "Tools"} • ${item.version || "v1.0"} • ${item.size || "—"}`;
+          document.getElementById("detDesc").textContent = item.description || "";
+          document.getElementById("detNew").textContent = item.whatsNew || "Initial release.";
+          document.getElementById("detStats").textContent = formatDownloads(item.downloads);
+          document.getElementById("detDlBtn").onclick = () => handleDownload(item);
+          openModal(detailsModal);
+        });
+      });
+    }
+
+    function renderAdminList() {
+      document.getElementById("statApps").textContent = allApps.length;
+      const totalDl = allApps.reduce((sum, a) => sum + (Number(a.downloads) || 0), 0);
+      document.getElementById("statDownloads").textContent = totalDl.toLocaleString("en-IN");
+
+      const listEl = document.getElementById("tabList");
+      if (!allApps.length) {
+        listEl.innerHTML = `<div style="text-align:center;color:var(--text-secondary);padding:20px;font-size:13px;">No apps published yet.</div>`;
+        return;
+      }
+      listEl.innerHTML = allApps.map(item => `
+        <div class="admin-app-item">
+          <div class="info">
+            <strong>${item.name} (${item.version || "v1.0"})</strong>
+            <span>${formatDownloads(item.downloads)} • ${item.size || "—"}</span>
+          </div>
+          <button class="del-btn" data-del="${item.id}">Delete</button>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll("[data-del]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Delete this app from Ashu Store?")) return;
+          try {
+            await deleteDoc(doc(db, "apps", btn.dataset.del));
+            showToast("App deleted");
+          } catch (e) {
+            showToast("Failed to delete");
+          }
+        });
+      });
+    }
+
+    const qApps = query(collection(db, "apps"), orderBy("createdAt", "desc"));
+    onSnapshot(qApps, snap => {
+      allApps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderApps();
+      renderAdminList();
+    }, err => {
+      appsGrid.innerHTML = `<div class="state-box">Could not load apps. Check Firestore rules.</div>`;
+      console.error(err);
+    });
+
+    searchInput.addEventListener("input", renderApps);
+    document.querySelectorAll(".cat-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll(".cat-pill").forEach(p => p.classList.remove("active"));
+        pill.classList.add("active");
+        activeCategory = pill.dataset.cat;
+        renderApps();
+      });
+    });
+
+    onAuthStateChanged(auth, user => { currentUser = user; });
+    openDevBtn.addEventListener("click", () => {
+      if (currentUser) openModal(adminModal);
+      else openModal(loginModal);
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPass").value;
+      const errEl = document.getElementById("loginError");
+      const btn = document.getElementById("loginSubmitBtn");
+      errEl.style.display = "none";
+      btn.textContent = "Signing in...";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        closeModal(loginModal);
+        openModal(adminModal);
+        showToast("Welcome back, Ashu");
+      } catch (err) {
+        errEl.textContent = "Invalid email or password.";
+        errEl.style.display = "block";
+      } finally {
+        btn.textContent = "Sign In";
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+      closeModal(adminModal);
+      showToast("Logged out");
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tabAdd").style.display = btn.dataset.tab === "add" ? "block" : "none";
+        document.getElementById("tabList").style.display = btn.dataset.tab === "list" ? "block" : "none";
+      });
+    });
+
+    const apkPicker = document.getElementById("apkPicker");
+    document.getElementById("apkPickBtn").addEventListener("click", () => apkPicker.click());
+    apkPicker.addEventListener("change", () => {
+      const file = apkPicker.files[0];
+      if (!file) return;
+      const cleanName = file.name.replace(/\.apk$/i, "").replace(/[_-]+/g, " ");
+      if (!document.getElementById("appName").value) {
+        document.getElementById("appName").value = cleanName;
+      }
+      document.getElementById("appSize").value = (file.size / (1024 * 1024)).toFixed(1) + " MB";
+      showToast("APK details filled");
+    });
+
+    const logoPicker = document.getElementById("logoPicker");
+    const logoPreview = document.getElementById("logoPreview");
+    const logoClearBtn = document.getElementById("logoClearBtn");
+    document.getElementById("logoPickBtn").addEventListener("click", () => logoPicker.click());
+    logoPicker.addEventListener("change", () => {
+      const file = logoPicker.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        uploadedLogoData = ev.target.result;
+        logoPreview.innerHTML = `<img src="${uploadedLogoData}" alt="logo" />`;
+        logoClearBtn.style.display = "inline-flex";
+      };
+      reader.readAsDataURL(file);
+    });
+    logoClearBtn.addEventListener("click", () => {
+      uploadedLogoData = "";
+      logoPicker.value = "";
+      logoPreview.textContent = "Icon";
+      logoClearBtn.style.display = "none";
+    });
+
+    document.getElementById("addAppForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const btn = document.getElementById("publishBtn");
+      btn.textContent = "Publishing...";
+      try {
+        await addDoc(collection(db, "apps"), {
+          name: document.getElementById("appName").value.trim(),
+          category: document.getElementById("appCategory").value,
+          version: document.getElementById("appVersion").value.trim(),
+          size: document.getElementById("appSize").value.trim(),
+          downloadUrl: document.getElementById("appUrl").value.trim(),
+          description: document.getElementById("appDesc").value.trim(),
+          whatsNew: document.getElementById("appNew").value.trim(),
+          logoData: uploadedLogoData || "",
+          downloads: 0,
+          createdAt: serverTimestamp()
+        });
+        e.target.reset();
+        uploadedLogoData = "";
+        logoPreview.textContent = "Icon";
+        logoClearBtn.style.display = "none";
+        showToast("App published live!");
+        document.querySelector('[data-tab="list"]').click();
+      } catch (err) {
+        console.error(err);
+        showToast("Publish failed. Check permissions.");
+      } finally {
+        btn.textContent = "Publish App Live";
+      }
+    });
+  </script>
+</body>
+</html>
