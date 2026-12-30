@@ -21,7 +21,6 @@
       --danger: #ef4444;
       --radius-xl: 28px;
       --radius-lg: 22px;
-      --radius-md: 16px;
       --shadow-soft: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
       --shadow-float: 0 20px 50px -15px rgba(15, 23, 42, 0.14);
     }
@@ -165,6 +164,7 @@
     }
     .dl-btn:hover { background: var(--accent-hover); }
     .dl-btn:active { transform: scale(0.97); }
+    .dl-btn:disabled { opacity: 0.65; cursor: not-allowed; }
     .dl-stats { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 12px; color: var(--text-secondary); font-weight: 500; }
     .dl-stats span { display: inline-flex; align-items: center; gap: 4px; }
 
@@ -227,6 +227,10 @@
       border: 1px solid var(--subtle-border); background: #fff;
       font-size: 13px; font-weight: 600; color: var(--text-primary);
       cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .apk-status {
+      font-size: 12px; color: #059669; font-weight: 500;
+      margin-top: 6px; display: none;
     }
 
     .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
@@ -373,12 +377,13 @@
       <div id="tabAdd">
         <form id="addAppForm">
           <div class="form-group">
-            <label>Quick Select APK from Phone (Auto-fills Name & Size)</label>
+            <label>Select APK File from Phone (Direct 1-Click Upload)</label>
             <input type="file" id="apkPicker" accept=".apk,application/vnd.android.package-archive" style="display:none;" />
             <button type="button" class="outline-btn" id="apkPickBtn" style="width:100%;justify-content:center;">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
               Browse APK from File Manager
             </button>
+            <div class="apk-status" id="apkStatus"></div>
           </div>
 
           <div class="form-group">
@@ -418,8 +423,8 @@
           </div>
 
           <div class="form-group">
-            <label>Direct APK Download Link *</label>
-            <input type="url" class="form-control" id="appUrl" placeholder="https://..." required />
+            <label>External APK Link (Optional — leave empty if APK selected above)</label>
+            <input type="url" class="form-control" id="appUrl" placeholder="https://... (only if not uploading file)" />
           </div>
 
           <div class="form-group">
@@ -459,6 +464,12 @@
       measurementId: "G-4X4XNMVPPG"
     };
 
+    // --- SUPABASE STORAGE (APKI KEY ADDED HAI, BAS PROJECT URL DAALNA HAI) ---
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "sb_publishable_PFe1CxImV6BsQAzBVYfhGQ_TR3r9cQ1";
+    const SUPABASE_BUCKET = "apks";
+    // -------------------------------------------------------------------------
+
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
@@ -467,6 +478,7 @@
     let currentUser = null;
     let activeCategory = "All";
     let uploadedLogoData = "";
+    let selectedApkFile = null;
 
     const appsGrid = document.getElementById("appsGrid");
     const searchInput = document.getElementById("searchInput");
@@ -479,7 +491,7 @@
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.classList.add("show");
-      setTimeout(() => toastEl.classList.remove("show"), 2600);
+      setTimeout(() => toastEl.classList.remove("show"), 2800);
     }
 
     function openModal(el) { el.classList.add("open"); }
@@ -501,6 +513,27 @@
       if (item.logoData) return `<img src="${item.logoData}" alt="${item.name}" />`;
       const letter = (item.name || "A").charAt(0).toUpperCase();
       return `<div style="width:100%;height:100%;background:#111827;display:flex;align-items:center;justify-content:center;color:#fff;">${letter}</div>`;
+    }
+
+    async function uploadApkToSupabase(file) {
+      const cleanUrl = SUPABASE_URL.replace(/\/+$/, "");
+      const safeName = Date.now() + "_" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const uploadUrl = `${cleanUrl}/storage/v1/object/${SUPABASE_BUCKET}/${safeName}`;
+      const res = await fetch(uploadUrl, {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": file.type || "application/vnd.android.package-archive",
+          "x-upsert": "true"
+        },
+        body: file
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error("Upload failed: " + errText);
+      }
+      return `${cleanUrl}/storage/v1/object/public/${SUPABASE_BUCKET}/${safeName}`;
     }
 
     async function handleDownload(item) {
@@ -678,16 +711,20 @@
     });
 
     const apkPicker = document.getElementById("apkPicker");
+    const apkStatus = document.getElementById("apkStatus");
     document.getElementById("apkPickBtn").addEventListener("click", () => apkPicker.click());
     apkPicker.addEventListener("change", () => {
       const file = apkPicker.files[0];
       if (!file) return;
+      selectedApkFile = file;
       const cleanName = file.name.replace(/\.apk$/i, "").replace(/[_-]+/g, " ");
       if (!document.getElementById("appName").value) {
         document.getElementById("appName").value = cleanName;
       }
       document.getElementById("appSize").value = (file.size / (1024 * 1024)).toFixed(1) + " MB";
-      showToast("APK details filled");
+      apkStatus.textContent = `Ready to upload: ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)`;
+      apkStatus.style.display = "block";
+      showToast("APK selected & ready!");
     });
 
     const logoPicker = document.getElementById("logoPicker");
@@ -715,30 +752,50 @@
     document.getElementById("addAppForm").addEventListener("submit", async e => {
       e.preventDefault();
       const btn = document.getElementById("publishBtn");
-      btn.textContent = "Publishing...";
+      let finalDownloadUrl = document.getElementById("appUrl").value.trim();
+
+      if (!selectedApkFile && !finalDownloadUrl) {
+        showToast("Please select an APK file or paste a link.");
+        return;
+      }
+
+      btn.disabled = true;
       try {
+        if (selectedApkFile) {
+          if (SUPABASE_URL.includes("YOUR_SUPABASE")) {
+            throw new Error("Please add your Supabase Project URL in Part 4.");
+          }
+          btn.textContent = "Uploading APK...";
+          finalDownloadUrl = await uploadApkToSupabase(selectedApkFile);
+        }
+
+        btn.textContent = "Publishing...";
         await addDoc(collection(db, "apps"), {
           name: document.getElementById("appName").value.trim(),
           category: document.getElementById("appCategory").value,
           version: document.getElementById("appVersion").value.trim(),
           size: document.getElementById("appSize").value.trim(),
-          downloadUrl: document.getElementById("appUrl").value.trim(),
+          downloadUrl: finalDownloadUrl,
           description: document.getElementById("appDesc").value.trim(),
           whatsNew: document.getElementById("appNew").value.trim(),
           logoData: uploadedLogoData || "",
           downloads: 0,
           createdAt: serverTimestamp()
         });
+
         e.target.reset();
+        selectedApkFile = null;
         uploadedLogoData = "";
+        apkStatus.style.display = "none";
         logoPreview.textContent = "Icon";
         logoClearBtn.style.display = "none";
         showToast("App published live!");
         document.querySelector('[data-tab="list"]').click();
       } catch (err) {
         console.error(err);
-        showToast("Publish failed. Check permissions.");
+        showToast(err.message || "Upload failed. Check Supabase setup.");
       } finally {
+        btn.disabled = false;
         btn.textContent = "Publish App Live";
       }
     });
