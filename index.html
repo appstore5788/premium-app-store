@@ -534,14 +534,22 @@
       return `${cleanUrl}/storage/v1/object/public/${SUPABASE_BUCKET}/${safeName}`;
     }
 
+    // --- DIRECT DOWNLOAD ON SAME PAGE WITH SMOOTH ANIMATION ---
     function handleDownload(item, btnEl = null) {
       if (btnEl) {
         btnEl.classList.add("is-downloading");
         setTimeout(() => btnEl.classList.remove("is-downloading"), 1800);
       }
       showToast("Starting download...");
+
+      const link = document.createElement("a");
+      link.href = item.downloadUrl;
+      link.setAttribute("download", "");
+      link.style.display = "none";
+      document.body.appendChild(link);
       setTimeout(() => {
-        window.open(item.downloadUrl, "_blank", "noopener");
+        link.click();
+        link.remove();
       }, 280);
     }
 
